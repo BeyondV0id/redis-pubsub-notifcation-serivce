@@ -1,79 +1,75 @@
 import express from 'express';
-import type {Request,Response} from "express";
-
-import { WebSocketServer, WebSocket } from 'ws';
-
+import type { Request, Response } from "express";
 
 import publisher from './publisher.js';
 import subscriber from './subscriber.js';
-
-import type { Notifcation } from './types/notification.js';
+import { WebSocketManager } from './websocket.js';
+import type { Notification } from './types/notification.js';
 
 const app = express();
-
 app.use(express.json());
 
-const wss = new WebSocketServer({
-  port: 8080,
-});
+// Initialize WebSocket Manager to track users
+const wsManager = new WebSocketManager(8080);
 
-wss.on('connection', (socket) => {
-  console.log('Client Connected');
-
-  socket.send(
-    JSON.stringify({
-      message: 'Connected Successfully',
-    })
-  );
-
-  socket.on('error', (err) => {
-    console.error('Socket Error', err);
-  });
-
-  socket.on('close', () => {
-    console.log('Client disconnected');
-  });
-});
-
-//susbcriber
-subscriber.subscribe(
-  "notifications",
-  (err:Error)=>{
-    if(err){
-      console.error(err);
-      return;
-    }
-    console.log("Subscribed");
+// Redis Subscriber Setup
+subscriber.subscribe("notifications", (err) => {
+  if (err) {
+    console.error("Failed to subscribe to Redis channel:", err);
+    return;
   }
-);
+  console.log("Subscribed to Redis 'notifications' channel");
+});
 
-subscriber.on(
-  "message",(channel:string,message:string)=>{
-    console.log("Channel: ",channel);
-    console.log("Message: ",message);
+// Handle incoming messages from Redis
+subscriber.on("message", (channel: string, message: string) => {
+  try {
+    const notification: Notification = JSON.parse(message);
     
-    wss.clients.forEach((client)=>{
-      if(client.readyState === WebSocket.OPEN){
-        client.send(message);
-      }
+    // Targeted routing based on userId
+    if (notification.userId) {
+      wsManager.sendToUser(notification.userId, notification);
+    } else {
+      console.warn("Received notification missing a userId, discarding:", notification);
+    }
+  } catch (error) {
+    console.error("Failed to parse incoming Redis message:", error, "Message:", message);
+  }
+});
+
+// HTTP Endpoint to trigger notifications
+app.post("/notify", async (req: Request, res: Response) => {
+  try {
+    const notification: Notification = req.body;
+
+    if (!notification.userId || !notification.message) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "userId and message are required fields" 
+      });
+    }
+
+    // Publish the targeted notification to the Redis channel
+    await publisher.publish(
+      "notifications",
+      JSON.stringify(notification)
+    );
+
+    return res.status(200).json({
+      success: true,
+      status: "published",
+      notification,
+    });
+  } catch (error) {
+    console.error("Error publishing notification:", error);
+    return res.status(500).json({ 
+      success: false, 
+      error: "Internal server error" 
     });
   }
-);
-
-app.post("/notify",async(req:Request,res:Response) =>{
-  const notification:Notifcation = req.body;
-
-  await publisher.publish(
-    "notifications",
-    JSON.stringify(notification));
-
-  res.status(200).json({
-    success:true,
-    notification,
-  });
-
 });
 
-app.listen(3000,()=>{
-  console.log("Hello from server, running on port 3000");
+const PORT = 3000;
+app.listen(PORT, () => {
+  console.log(`Express HTTP server running on port ${PORT}`);
 });

@@ -1,6 +1,6 @@
 
 
-import Redis from "ioredis";
+import { Redis } from "ioredis";
 
 const publisher = new Redis({
     host: "localhost",

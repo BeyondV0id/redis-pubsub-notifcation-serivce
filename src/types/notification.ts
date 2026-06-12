@@ -1,5 +1,5 @@
-export interface Notifcation {
+export interface Notification {
   userId: string;
-  title: string;
+  title?: string;
   message: string;
 }

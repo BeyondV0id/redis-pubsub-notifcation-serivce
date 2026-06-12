@@ -1,5 +1,5 @@
 
-import Redis from "ioredis";
+import { Redis } from "ioredis";
 
 const subscriber = new Redis({
     host: "localhost",
