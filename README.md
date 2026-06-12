@@ -1,5 +1,7 @@
 # Redis Pub/Sub Notification Service
 
+![Redis Pub/Sub Notification Service](redis.png)
+
 A real-time notification service built with Node.js, TypeScript, Express, WebSockets, and Redis.
 
 ## Architecture
@@ -28,27 +30,3 @@ A real-time notification service built with Node.js, TypeScript, Express, WebSoc
    npm run dev
    ```
 
-## Testing with Postman
-
-### 1. Connect to WebSockets
-- **Type**: WebSocket Request
-- **URL**: `ws://localhost:8080`
-- Click **Connect**.
-
-### 2. Trigger a Notification
-- **Method**: `POST`
-- **URL**: `http://localhost:3000/notify`
-- **Body** (JSON):
-  ```json
-  {
-    "userId": "user_1",
-    "title": "Hello World",
-    "message": "This is a real-time notification!"
-  }
-  ```
-
-## Project Structure
-- `src/index.ts`: Main entry point (Express & WebSocket setup).
-- `src/publisher.ts`: Redis publisher client.
-- `src/subscriber.ts`: Redis subscriber client.
-- `src/types/`: TypeScript definitions.
