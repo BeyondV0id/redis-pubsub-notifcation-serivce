@@ -7,8 +7,8 @@ export class WebSocketManager {
   // Map to store multiple connections per user
   private userConnections: Map<string, Set<WebSocket>> = new Map();
 
-  constructor(port: number) {
-    this.wss = new WebSocketServer({ port });
+  constructor(port: number, host = '0.0.0.0') {
+    this.wss = new WebSocketServer({ port, host });
     this.setup();
   }
 

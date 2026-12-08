@@ -10,7 +10,7 @@ const app = express();
 app.use(express.json());
 
 // Initialize WebSocket Manager to track users
-const wsManager = new WebSocketManager(8080);
+const wsManager = new WebSocketManager(Number(process.env.WS_PORT ?? 8080));
 
 // Redis Subscriber Setup
 subscriber.subscribe("notifications", (err) => {
@@ -69,7 +69,7 @@ app.post("/notify", async (req: Request, res: Response) => {
   }
 });
 
-const PORT = 3000;
-app.listen(PORT, () => {
+const PORT = Number(process.env.PORT ?? 3000);
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`Express HTTP server running on port ${PORT}`);
 });
